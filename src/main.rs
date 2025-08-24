@@ -1,10 +1,72 @@
 #![feature(test)]
 extern crate test;
 
+use log::*;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use simplelog::*;
+use std::fs::File;
 
-fn main() {
-    println!("Hello, world!");
+use std::io::{self, Read};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut stdin = io::stdin();
+    let mut buffer = Vec::new();
+
+    WriteLogger::init(
+        LevelFilter::Info,
+        Config::default(),
+        File::create("/Users/russellboley/git/educationallsp/app.log").unwrap(),
+    )
+    .unwrap();
+
+    info!("Starting Educational LSP");
+
+    loop {
+        let mut chunk = [0u8; 1024];
+        match stdin.read(&mut chunk)? {
+            0 => break, // EOF
+            n => buffer.extend_from_slice(&chunk[..n]),
+        }
+
+        // Process complete messages from buffer
+        while let Some(message_end) = find_complete_message(&buffer) {
+            let message_bytes = buffer.drain(..message_end).collect::<Vec<u8>>();
+            handle_message(&message_bytes);
+        }
+    }
+
+    Ok(())
+}
+
+// log to a file
+
+fn find_complete_message(buffer: &[u8]) -> Option<usize> {
+    info!("looking for complete message");
+    let separator = b"\r\n\r\n";
+    let pos = buffer
+        .windows(separator.len())
+        .position(|window| window == separator)?;
+
+    let content_length = get_content_length(buffer, pos).ok()?;
+    let message_end = pos + separator.len() + content_length;
+
+    if message_end <= buffer.len() {
+        info!("Found a full message");
+        Some(message_end)
+    } else {
+        info!("Not a complete message");
+        None
+    }
+}
+
+fn handle_message(msg: &[u8]) {
+    info!("{:#}", String::from_utf8_lossy(msg));
+    match decode_message(msg) {
+        Ok(base_msg) => {
+            info!("Received method: {}", base_msg.method);
+        }
+        Err(e) => error!("Error decoding message: {}", e),
+    }
 }
 
 fn encode_message(msg: impl DeserializeOwned + Serialize) -> Result<String, serde_json::Error> {
