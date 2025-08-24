@@ -1,7 +1,7 @@
 #![feature(test)]
 extern crate test;
 
-use serde::{Serialize, de::DeserializeOwned};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 fn main() {
     println!("Hello, world!");
@@ -16,11 +16,12 @@ fn encode_message(msg: impl DeserializeOwned + Serialize) -> Result<String, serd
     ))
 }
 
-fn decode_message<T>(msg: &[u8]) -> Result<T, String>
-where
-    T: DeserializeOwned,
-{
-    // Find the separator between headers and body
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+struct BaseMessage {
+    method: String,
+}
+
+fn decode_message(msg: &[u8]) -> Result<BaseMessage, String> {
     let separator = b"\r\n\r\n";
     let Some(pos) = msg
         .windows(separator.len())
@@ -62,21 +63,15 @@ fn get_content_length(msg: &[u8], pos: usize) -> Result<usize, String> {
 
 #[cfg(test)]
 mod tests {
-    use crate::{decode_message, encode_message, get_content_length};
-    use serde::{Deserialize, Serialize};
+    use crate::{BaseMessage, decode_message, encode_message, get_content_length};
     use test::Bencher;
-
-    #[derive(Serialize, Deserialize, PartialEq, Debug)]
-    struct Hello {
-        hello: String,
-    }
 
     #[test]
     fn encode_message_sends_message() {
-        let expected = "Content-Length: 17\r\n\r\n{\"hello\":\"world\"}";
+        let expected = "Content-Length: 22\r\n\r\n{\"method\":\"something\"}";
 
-        let msg = Hello {
-            hello: "world".to_owned(),
+        let msg = BaseMessage {
+            method: "something".to_owned(),
         };
         let actual = encode_message(msg).expect("Failed to encode message");
 
@@ -85,9 +80,9 @@ mod tests {
 
     #[test]
     fn get_content_length_gets_the_length() {
-        let expected = 17;
-        let msg = b"Content-Length: 17\r\n\r\n{\"hello\":\"world\"}";
-        let pos = b"Content-Length: 17".len();
+        let expected = 23;
+        let msg = b"Content-Length: 23\r\n\r\n{\"method\":\"initialize\"}";
+        let pos = b"Content-Length: 23".len();
 
         let actual = get_content_length(msg, pos).expect("failed to get content length");
 
@@ -96,20 +91,18 @@ mod tests {
 
     #[bench]
     fn bench_decode_message(b: &mut Bencher) {
-        let msg = b"Content-Length: 17\r\n\r\n{\"hello\":\"world\"}";
-        b.iter(|| {
-            test::black_box(decode_message::<Hello>(msg).expect("failed to get content length"))
-        })
+        let msg = b"Content-Length: 23\r\n\r\n{\"method\":\"initialize\"}";
+        b.iter(|| test::black_box(decode_message(msg).expect("failed to decode message")))
     }
 
     #[test]
     fn decode_message_decodes_message() {
-        let expected = Hello {
-            hello: "world".to_owned(),
+        let expected = BaseMessage {
+            method: "initialize".to_owned(),
         };
-        let msg = b"Content-Length: 17\r\n\r\n{\"hello\":\"world\"}";
+        let msg = b"Content-Length: 23\r\n\r\n{\"method\":\"initialize\"}";
 
-        let actual: Hello = decode_message(msg).expect("failed to decode message");
+        let actual = decode_message(msg).expect("failed to decode message");
 
         assert_eq!(expected, actual)
     }
@@ -117,12 +110,12 @@ mod tests {
     #[bench]
     fn bench_decode_message_large_payload(b: &mut Bencher) {
         let large_string = "x".repeat(10000);
-        let hello = Hello {
-            hello: large_string,
+        let base_msg = BaseMessage {
+            method: large_string,
         };
-        let encoded = encode_message(hello).expect("failed to encode");
+        let encoded = encode_message(base_msg).expect("failed to encode");
         let msg = encoded.as_bytes();
 
-        b.iter(|| test::black_box(decode_message::<Hello>(msg).expect("failed to decode")))
+        b.iter(|| test::black_box(decode_message(msg).expect("failed to decode")))
     }
 }
