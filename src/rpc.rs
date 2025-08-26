@@ -1,7 +1,9 @@
+use std::io::Write;
+
 use log::*;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
-use crate::lsp::InitializeRequest;
+use crate::lsp::{InitializeRequest, InitializeResponse};
 
 pub fn find_complete_message(buffer: &[u8]) -> Option<usize> {
     let separator = b"\r\n\r\n";
@@ -19,10 +21,10 @@ pub fn find_complete_message(buffer: &[u8]) -> Option<usize> {
     }
 }
 
-pub fn handle_message(method: String, msg: &[u8]) {
+pub fn handle_message<W: Write>(writer: &mut W, method: String, msg: &[u8]) {
     info!("recieved method: {}", method);
     match serde_json::from_slice::<serde_json::Value>(msg) {
-        Ok(json) => debug!("{:#}", json),
+        Ok(json) => debug!("recieved: {:#}", json),
         Err(_) => debug!("{}", String::from_utf8_lossy(msg)), //
     };
 
@@ -32,6 +34,21 @@ pub fn handle_message(method: String, msg: &[u8]) {
             return;
         };
         info!("go initialize request: {:#?}", req);
+        let msg = InitializeResponse::new(req.request.id);
+        let Ok(response) = encode_message(msg) else {
+            error!(
+                "Could not encode message for request id: {}",
+                req.request.id
+            );
+            return;
+        };
+        debug!("sent: {:#}", response);
+        if let Err(e) = writeln!(writer, "{}", response) {
+            error!(
+                "Could not write message to writer for request: {}, with error: {}",
+                req.request.id, e
+            )
+        };
     }
 }
 

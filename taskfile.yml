@@ -2,4 +2,10 @@ version: "3"
 
 tasks:
   watch:
+    desc: "cargo watch with Build/test/open neovim and close it"
+    cmd: cargo watch -x build -x test -s ./scripts/trigger_lsp.sh
+  watch-debug:
+    env:
+      RUST_LOG: debug
+    desc: "cargo watch with Build/test/open neovim and close it"
     cmd: cargo watch -x build -x test -s ./scripts/trigger_lsp.sh

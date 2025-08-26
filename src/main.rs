@@ -1,8 +1,8 @@
 use educationallsp::{decode_message, find_complete_message, handle_message};
-use log::{error, info};
-use std::io::{self, Read};
 use env_logger::{Builder, Target};
+use log::{error, info};
 use std::fs::OpenOptions;
+use std::io::{self, Read, stdout};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut stdin = io::stdin();
@@ -17,16 +17,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Configure env_logger with fallback to INFO if no RUST_LOG is set
     let mut builder = Builder::new();
-    
+
     if std::env::var("RUST_LOG").is_ok() {
         builder.parse_default_env();
     } else {
         builder.filter_level(log::LevelFilter::Info);
     }
-    
-    builder
-        .target(Target::Pipe(Box::new(log_file)))
-        .init();
+
+    builder.target(Target::Pipe(Box::new(log_file))).init();
 
     info!("Starting Educational LSP");
 
@@ -42,7 +40,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let message_bytes = &buffer[..message_end];
             let result = decode_message(message_bytes);
             match result {
-                Ok(t) => handle_message(t.0, &t.1),
+                Ok(t) => handle_message(&mut stdout(), t.0, &t.1),
                 Err(e) => error!("Failed to decode message: {}", e),
             }
             buffer.drain(..message_end);
