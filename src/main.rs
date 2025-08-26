@@ -1,5 +1,5 @@
-use educationallsp::{find_complete_message, handle_message};
-use log::info;
+use educationallsp::{decode_message, find_complete_message, handle_message};
+use log::{error, info};
 use simplelog::*;
 use std::fs::File;
 use std::io::{self, Read};
@@ -26,8 +26,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         // Process complete messages from buffer
         while let Some(message_end) = find_complete_message(&buffer) {
-            let message_bytes = buffer.drain(..message_end).collect::<Vec<u8>>();
-            handle_message(&message_bytes);
+            let message_bytes = &buffer[..message_end];
+            let result = decode_message(message_bytes);
+            match result {
+                Ok(t) => handle_message(t.0, &t.1),
+                Err(e) => error!("Failed to decode message: {}", e),
+            }
+            buffer.drain(..message_end);
         }
     }
 

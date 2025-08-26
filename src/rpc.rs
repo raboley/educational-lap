@@ -20,14 +20,9 @@ pub fn find_complete_message(buffer: &[u8]) -> Option<usize> {
     }
 }
 
-pub fn handle_message(msg: &[u8]) {
+pub fn handle_message(method: String, msg: &[u8]) {
+    info!("recieved method: {}", method);
     info!("{:#}", String::from_utf8_lossy(msg));
-    match decode_message(msg) {
-        Ok(base_msg) => {
-            info!("Received method: {}", base_msg.method);
-        }
-        Err(e) => error!("Error decoding message: {}", e),
-    }
 }
 
 fn encode_message(msg: impl DeserializeOwned + Serialize) -> Result<String, serde_json::Error> {
@@ -44,7 +39,7 @@ struct BaseMessage {
     method: String,
 }
 
-fn decode_message(msg: &[u8]) -> Result<BaseMessage, String> {
+pub fn decode_message(msg: &[u8]) -> Result<(String, &[u8]), String> {
     let separator = b"\r\n\r\n";
     let Some(pos) = msg
         .windows(separator.len())
@@ -64,9 +59,9 @@ fn decode_message(msg: &[u8]) -> Result<BaseMessage, String> {
     let json_bytes = &msg[json_start..json_end];
 
     // Deserialize the JSON
-    let result = serde_json::from_slice(json_bytes);
+    let result = serde_json::from_slice::<BaseMessage>(json_bytes);
     match result {
-        Ok(t) => return Ok(t),
+        Ok(t) => return Ok((t.method, json_bytes)),
         Err(e) => return Err(format!("Could not parse json: {}", e.to_string())),
     }
 }
@@ -120,9 +115,7 @@ mod tests {
 
     #[test]
     fn decode_message_decodes_message() {
-        let expected = BaseMessage {
-            method: "initialize".to_owned(),
-        };
+        let expected = ("initialize".to_owned(), &b"{\"method\":\"initialize\"}"[..]);
         let msg = b"Content-Length: 23\r\n\r\n{\"method\":\"initialize\"}";
 
         let actual = decode_message(msg).expect("failed to decode message");
