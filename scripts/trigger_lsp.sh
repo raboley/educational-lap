@@ -1,2 +1,3 @@
 #!/bin/bash
-printf '\n' | nvim README.md -c "sleep 3" -c "q!"
+# Open the test markdown file to trigger LSP
+nvim test.md -c "sleep 2" -c "quit!" < /dev/null

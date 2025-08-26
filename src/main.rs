@@ -1,19 +1,32 @@
 use educationallsp::{decode_message, find_complete_message, handle_message};
 use log::{error, info};
-use simplelog::*;
-use std::fs::File;
 use std::io::{self, Read};
+use env_logger::{Builder, Target};
+use std::fs::OpenOptions;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut stdin = io::stdin();
     let mut buffer = Vec::new();
 
-    WriteLogger::init(
-        LevelFilter::Info,
-        Config::default(),
-        File::create("/Users/russellboley/git/educationallsp/app.log").unwrap(),
-    )
-    .unwrap();
+    // Configure env_logger to write to file
+    let log_file = OpenOptions::new()
+        .create(true)
+        .truncate(true)
+        .write(true)
+        .open("/Users/russellboley/git/educationallsp/app.log")?;
+
+    // Configure env_logger with fallback to INFO if no RUST_LOG is set
+    let mut builder = Builder::new();
+    
+    if std::env::var("RUST_LOG").is_ok() {
+        builder.parse_default_env();
+    } else {
+        builder.filter_level(log::LevelFilter::Info);
+    }
+    
+    builder
+        .target(Target::Pipe(Box::new(log_file)))
+        .init();
 
     info!("Starting Educational LSP");
 
