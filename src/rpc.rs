@@ -1,8 +1,9 @@
 use log::*;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
+use crate::lsp::InitializeRequest;
+
 pub fn find_complete_message(buffer: &[u8]) -> Option<usize> {
-    info!("looking for complete message");
     let separator = b"\r\n\r\n";
     let pos = buffer
         .windows(separator.len())
@@ -12,17 +13,26 @@ pub fn find_complete_message(buffer: &[u8]) -> Option<usize> {
     let message_end = pos + separator.len() + content_length;
 
     if message_end <= buffer.len() {
-        info!("Found a full message");
         Some(message_end)
     } else {
-        info!("Not a complete message");
         None
     }
 }
 
 pub fn handle_message(method: String, msg: &[u8]) {
     info!("recieved method: {}", method);
-    info!("{:#}", String::from_utf8_lossy(msg));
+    match serde_json::from_slice::<serde_json::Value>(msg) {
+        Ok(json) => debug!("{:#}", json),
+        Err(_) => debug!("{}", String::from_utf8_lossy(msg)), //
+    };
+
+    if method == "initialize" {
+        let Ok(req) = serde_json::from_slice::<InitializeRequest>(msg) else {
+            error!("couldn't parse initialize method");
+            return;
+        };
+        info!("go initialize request: {:#?}", req);
+    }
 }
 
 fn encode_message(msg: impl DeserializeOwned + Serialize) -> Result<String, serde_json::Error> {

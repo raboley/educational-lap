@@ -1,0 +1,5 @@
+version: "3"
+
+tasks:
+  watch:
+    cmd: cargo watch -x build -x test -s ./scripts/trigger_lsp.sh

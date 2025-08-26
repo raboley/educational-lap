@@ -1,15 +1,16 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Deserialize, Serialize)]
-struct Request {
+#[derive(Deserialize, Serialize, Debug)]
+pub struct Request {
+    #[serde(rename = "jsonrpc")]
     rpc: String,
     id: usize,
     method: String,
     //  Some params here
 }
 
-#[derive(Deserialize, Serialize)]
-struct Response {
+#[derive(Deserialize, Serialize, Debug)]
+pub struct Response {
     #[serde(rename = "jsonrpc")]
     rpc: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -17,8 +18,8 @@ struct Response {
     // some result or some error
 }
 
-#[derive(Deserialize, Serialize)]
-struct Notification {
+#[derive(Deserialize, Serialize, Debug)]
+pub struct Notification {
     #[serde(rename = "jsonrpc")]
     rpc: String,
     method: String,
