@@ -1,5 +1,6 @@
 use super::{Request, Response};
 use serde::{Deserialize, Serialize};
+use serde_repr::{Deserialize_repr, Serialize_repr};
 
 #[derive(Deserialize, Serialize, Debug)]
 pub struct InitializeRequest {
@@ -35,7 +36,18 @@ pub struct InitializeResult {
 }
 
 #[derive(Deserialize, Serialize, Debug)]
-pub struct ServerCapabilities {}
+#[serde(rename_all = "camelCase")]
+pub struct ServerCapabilities {
+    text_document_sync: TextDocumentSyncPreference,
+}
+
+#[derive(Serialize_repr, Deserialize_repr, Debug)]
+#[repr(u8)]
+pub enum TextDocumentSyncPreference {
+    Ignore = 0,
+    FullFiles = 1,
+    IncrementalChanges = 2,
+}
 
 #[derive(Deserialize, Serialize, Debug)]
 pub struct ServerInfo {
@@ -48,7 +60,9 @@ impl InitializeResponse {
         InitializeResponse {
             response: Response::new(id),
             result: InitializeResult {
-                capabilities: ServerCapabilities {},
+                capabilities: ServerCapabilities {
+                    text_document_sync: TextDocumentSyncPreference::FullFiles,
+                },
                 server_info: ServerInfo {
                     name: "educationallsp".to_string(),
                     version: "0.0.0.0.0-beta1-final".to_string(),

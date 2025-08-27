@@ -36,14 +36,15 @@ pub fn handle_message<W: Write>(writer: &mut W, method: String, msg: &[u8]) {
 
         debug!("got initialize request: {:#?}", req);
 
-        match req.params.client_info {
-            Some(client_info) => info!(
+        if let Some(client_info) = req.params.client_info {
+            info!(
                 "connected to client: {}, version: {}",
                 client_info.name,
                 client_info.version.unwrap_or("Unknown".to_string())
-            ),
-            None => error!("couldn't get client_info from request: {}", req.request.id),
-        };
+            )
+        } else {
+            error!("couldn't get client_info from request: {}", req.request.id)
+        }
 
         let msg = InitializeResponse::new(req.request.id);
         let Ok(response) = encode_message(msg) else {
