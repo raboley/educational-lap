@@ -3,7 +3,7 @@ use std::io::Write;
 use log::*;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
-use crate::lsp::{InitializeRequest, InitializeResponse};
+use crate::lsp::{InitializeRequest, InitializeResponse, TextDocumentDidOpenNotification};
 
 pub fn find_complete_message(buffer: &[u8]) -> Option<usize> {
     let separator = b"\r\n\r\n";
@@ -61,6 +61,21 @@ pub fn handle_message<W: Write>(writer: &mut W, method: String, msg: &[u8]) {
                 req.request.id, e
             )
         };
+    }
+
+    if method == "textDocument/didOpen" {
+        let req = match serde_json::from_slice::<TextDocumentDidOpenNotification>(msg) {
+            Ok(req) => req,
+            Err(e) => return error!("couldn't parse textDocument/didOpen method: {}", e),
+        };
+
+        debug!("got textDocument/didOpen request: {:#?}", req);
+
+        let text_document = req.params.text_document;
+        info!(
+            "ide opened file: {} with language: {} and version: {}, and content: \n{}",
+            text_document.uri, text_document.language_id, text_document.version, text_document.text
+        )
     }
 }
 
