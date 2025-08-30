@@ -26,10 +26,3 @@ impl Response {
         }
     }
 }
-
-#[derive(Deserialize, Serialize, Debug)]
-pub struct Notification {
-    #[serde(rename = "jsonrpc")]
-    pub rpc: String,
-    pub method: String,
-}

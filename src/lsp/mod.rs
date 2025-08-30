@@ -1,8 +1,12 @@
 pub mod initialize;
 pub mod lsp;
+pub mod notification;
 pub mod text_document;
+pub mod text_document_didchange;
 pub mod text_document_didopen;
 
 pub use initialize::*;
 pub use lsp::*;
+pub use notification::*;
+pub use text_document_didchange::*;
 pub use text_document_didopen::*;

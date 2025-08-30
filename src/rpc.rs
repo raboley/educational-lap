@@ -3,8 +3,12 @@ use std::io::Write;
 use log::*;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
-use crate::lsp::{
-    InitializeRequest, InitializeResponse, NotificationType, TextDocumentDidOpenNotification,
+use crate::{
+    State,
+    lsp::{
+        InitializeRequest, InitializeResponse, NotificationType, TextDocumentDidChangeNotification,
+        TextDocumentDidOpenNotification,
+    },
 };
 
 pub fn find_complete_message(buffer: &[u8]) -> Option<usize> {
@@ -23,8 +27,8 @@ pub fn find_complete_message(buffer: &[u8]) -> Option<usize> {
     }
 }
 
-pub fn handle_message<W: Write>(writer: &mut W, method: String, msg: &[u8]) {
-    info!("recieved method: {}", method);
+pub fn handle_message<W: Write>(writer: &mut W, state: &mut State, method: String, msg: &[u8]) {
+    info!("Recieved msg with method: {}", method);
     match serde_json::from_slice::<serde_json::Value>(msg) {
         Ok(json) => debug!("recieved: {:#}", json),
         Err(_) => debug!("{}", String::from_utf8_lossy(msg)), //
@@ -74,13 +78,36 @@ pub fn handle_message<W: Write>(writer: &mut W, method: String, msg: &[u8]) {
             debug!("got textDocument/didOpen request: {:#?}", req);
 
             let text_document = req.params.text_document;
-            info!(
-                "ide opened file: {} with language: {} and version: {}, and content: \n{}",
-                text_document.uri,
-                text_document.language_id,
-                text_document.version,
-                text_document.text
-            )
+            info!("Opened: {}", text_document.uri,);
+
+            state.open_document(text_document.uri, text_document.text);
+        }
+
+        NotificationType::TextDocumentDidChange => {
+            let req = match serde_json::from_slice::<TextDocumentDidChangeNotification>(msg) {
+                Ok(req) => req,
+                Err(e) => return error!("couldn't parse textDocument/didChange method: {}", e),
+            };
+
+            debug!("got textDocument/didChange request: {:#?}", req);
+
+            let text_document = req.params;
+
+            // Process all content changes
+            for change in &text_document.content_changes {
+                info!(
+                    "Changed: {}",
+                    text_document.text_document.text_document_identifier.uri,
+                );
+                state.update_document(
+                    text_document
+                        .text_document
+                        .text_document_identifier
+                        .uri
+                        .clone(),
+                    change.text.clone(),
+                );
+            }
         }
         NotificationType::Unknown => (),
     }

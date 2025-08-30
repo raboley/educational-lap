@@ -1,4 +1,4 @@
-use educationallsp::{decode_message, find_complete_message, handle_message};
+use educationallsp::{State, decode_message, find_complete_message, handle_message};
 use env_logger::{Builder, Target};
 use log::{error, info};
 use std::fs::OpenOptions;
@@ -26,6 +26,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     builder.target(Target::Pipe(Box::new(log_file))).init();
 
+    let mut state = State::new();
+
     info!("Starting Educational LSP");
 
     loop {
@@ -40,7 +42,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let message_bytes = &buffer[..message_end];
             let result = decode_message(message_bytes);
             match result {
-                Ok(t) => handle_message(&mut stdout(), t.0, &t.1),
+                Ok(t) => handle_message(&mut stdout(), &mut state, t.0, &t.1),
                 Err(e) => error!("Failed to decode message: {}", e),
             }
             buffer.drain(..message_end);
