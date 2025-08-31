@@ -15,6 +15,8 @@ pub enum NotificationType {
     TextDocumentDidOpen,
     #[serde(rename = "textDocument/didChange")]
     TextDocumentDidChange,
+    #[serde(rename = "textDocument/hover")]
+    TextDocumentHover,
     #[serde(other)]
     Unknown,
 }

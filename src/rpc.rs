@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use crate::{
     State,
     lsp::{
-        InitializeRequest, InitializeResponse, NotificationType, TextDocumentDidChangeNotification,
-        TextDocumentDidOpenNotification,
+        HoverRequest, HoverResponse, InitializeRequest, InitializeResponse, NotificationType,
+        TextDocumentDidChangeNotification, TextDocumentDidOpenNotification,
     },
 };
 
@@ -54,20 +54,7 @@ pub fn handle_message<W: Write>(writer: &mut W, state: &mut State, method: Strin
             }
 
             let msg = InitializeResponse::new(req.request.id);
-            let Ok(response) = encode_message(msg) else {
-                error!(
-                    "Could not encode message for request id: {}",
-                    req.request.id
-                );
-                return;
-            };
-            debug!("sent: {:#}", response);
-            if let Err(e) = writeln!(writer, "{}", response) {
-                error!(
-                    "Could not write message to writer for request: {}, with error: {}",
-                    req.request.id, e
-                )
-            };
+            write_response(writer, msg, &req.request.id)
         }
         NotificationType::TextDocumentDidOpen => {
             let req = match serde_json::from_slice::<TextDocumentDidOpenNotification>(msg) {
@@ -82,7 +69,6 @@ pub fn handle_message<W: Write>(writer: &mut W, state: &mut State, method: Strin
 
             state.open_document(text_document.uri, text_document.text);
         }
-
         NotificationType::TextDocumentDidChange => {
             let req = match serde_json::from_slice::<TextDocumentDidChangeNotification>(msg) {
                 Ok(req) => req,
@@ -109,8 +95,37 @@ pub fn handle_message<W: Write>(writer: &mut W, state: &mut State, method: Strin
                 );
             }
         }
+        NotificationType::TextDocumentHover => {
+            let req = match serde_json::from_slice::<HoverRequest>(msg) {
+                Ok(req) => req,
+                Err(e) => return error!("couldn't parse textDocument/hover method: {}", e),
+            };
+
+            debug!("got method request: {:#?}", req);
+
+            let response = HoverResponse::new(req.request.id);
+            write_response(writer, response, &req.request.id);
+        }
         NotificationType::Unknown => (),
     }
+}
+
+fn write_response<W: Write>(
+    writer: &mut W,
+    msg: impl DeserializeOwned + Serialize,
+    request_id: &usize,
+) {
+    let Ok(response) = encode_message(msg) else {
+        error!("Could not encode message for request id: {}", request_id);
+        return;
+    };
+    debug!("sent: {:#}", response);
+    if let Err(e) = writeln!(writer, "{}", response) {
+        error!(
+            "Could not write message to writer for request: {}, with error: {}",
+            request_id, e
+        )
+    };
 }
 
 fn encode_message(msg: impl DeserializeOwned + Serialize) -> Result<String, serde_json::Error> {

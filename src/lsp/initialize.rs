@@ -39,6 +39,7 @@ pub struct InitializeResult {
 #[serde(rename_all = "camelCase")]
 pub struct ServerCapabilities {
     text_document_sync: TextDocumentSyncPreference,
+    hover_provider: bool,
 }
 
 #[derive(Serialize_repr, Deserialize_repr, Debug)]
@@ -62,6 +63,7 @@ impl InitializeResponse {
             result: InitializeResult {
                 capabilities: ServerCapabilities {
                     text_document_sync: TextDocumentSyncPreference::FullFiles,
+                    hover_provider: true,
                 },
                 server_info: ServerInfo {
                     name: "educationallsp".to_string(),

@@ -21,3 +21,17 @@ pub struct VersionedTextDocumentIdentifier {
     pub text_document_identifier: TextDocumentIdentifier,
     pub version: usize,
 }
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TextDocumentPositionParams {
+    pub text_document: TextDocumentIdentifier,
+    pub position: Position,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Position {
+    line: usize,
+    character: usize,
+}
