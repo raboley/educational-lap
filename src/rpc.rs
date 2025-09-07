@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use crate::{
     State,
     lsp::{
-        HoverRequest, HoverResponse, InitializeRequest, InitializeResponse, NotificationType,
+        DefinitionRequest, HoverRequest, InitializeRequest, InitializeResponse, NotificationType,
         TextDocumentDidChangeNotification, TextDocumentDidOpenNotification,
     },
 };
@@ -103,7 +103,26 @@ pub fn handle_message<W: Write>(writer: &mut W, state: &mut State, method: Strin
 
             debug!("got method request: {:#?}", req);
 
-            let response = HoverResponse::new(req.request.id);
+            let response = state.hover(
+                req.request.id,
+                req.params.text_document_position_params.text_document.uri,
+                req.params.text_document_position_params.position,
+            );
+            write_response(writer, response, &req.request.id);
+        }
+        NotificationType::TextDocumentDefinition => {
+            let req = match serde_json::from_slice::<DefinitionRequest>(msg) {
+                Ok(req) => req,
+                Err(e) => return error!("couldn't parse textDocument/definition method: {}", e),
+            };
+
+            debug!("got method request: {:#?}", req);
+
+            let response = state.definition(
+                req.request.id,
+                req.params.text_document_position_params.text_document.uri,
+                req.params.text_document_position_params.position,
+            );
             write_response(writer, response, &req.request.id);
         }
         NotificationType::Unknown => (),
