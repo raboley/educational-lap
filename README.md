@@ -37,17 +37,30 @@ if not client then
     return
 end
 
+-- Set up LSP key mappings
+local function setup_lsp_keymaps(bufnr)
+    local opts = { noremap = true, silent = true, buffer = bufnr }
+    vim.keymap.set('n', 'gd', vim.lsp.buf.definition, opts)
+    vim.keymap.set('n', 'K', vim.lsp.buf.hover, opts)
+    vim.keymap.set('n', 'gr', vim.lsp.buf.references, opts)
+    vim.keymap.set('n', '<leader>rn', vim.lsp.buf.rename, opts)
+end
+
 -- Attach to markdown files
 vim.api.nvim_create_autocmd("FileType", {
     pattern = "markdown",
     callback = function()
-        vim.lsp.buf_attach_client(0, client)
+        local bufnr = vim.api.nvim_get_current_buf()
+        vim.lsp.buf_attach_client(bufnr, client)
+        setup_lsp_keymaps(bufnr)
     end,
 })
 
 -- Also attach immediately if opening a markdown file
 if vim.bo.filetype == "markdown" then
-    vim.lsp.buf_attach_client(0, client)
+    local bufnr = vim.api.nvim_get_current_buf()
+    vim.lsp.buf_attach_client(bufnr, client)
+    setup_lsp_keymaps(bufnr)
 end
 ```
 
