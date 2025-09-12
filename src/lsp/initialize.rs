@@ -41,6 +41,7 @@ pub struct ServerCapabilities {
     text_document_sync: TextDocumentSyncPreference,
     hover_provider: bool,
     definition_provider: bool,
+    code_action_provider: bool,
 }
 
 #[derive(Serialize_repr, Deserialize_repr, Debug)]
@@ -66,6 +67,7 @@ impl InitializeResponse {
                     text_document_sync: TextDocumentSyncPreference::FullFiles,
                     hover_provider: true,
                     definition_provider: true,
+                    code_action_provider: true,
                 },
                 server_info: ServerInfo {
                     name: "educationallsp".to_string(),

@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use crate::{
     State,
     lsp::{
-        DefinitionRequest, HoverRequest, InitializeRequest, InitializeResponse, NotificationType,
-        TextDocumentDidChangeNotification, TextDocumentDidOpenNotification,
+        CodeActionRequest, DefinitionRequest, HoverRequest, InitializeRequest, InitializeResponse,
+        NotificationType, TextDocumentDidChangeNotification, TextDocumentDidOpenNotification,
     },
 };
 
@@ -123,6 +123,17 @@ pub fn handle_message<W: Write>(writer: &mut W, state: &mut State, method: Strin
                 req.params.text_document_position_params.text_document.uri,
                 req.params.text_document_position_params.position,
             );
+            write_response(writer, response, &req.request.id);
+        }
+        NotificationType::TextDocumentCodeAction => {
+            let req = match serde_json::from_slice::<CodeActionRequest>(msg) {
+                Ok(req) => req,
+                Err(e) => return error!("couldn't parse textDocument/codeAction method: {}", e),
+            };
+
+            debug!("got method request: {:#?}", req);
+
+            let response = state.code_action(req.request.id, req.params.text_document.uri);
             write_response(writer, response, &req.request.id);
         }
         NotificationType::Unknown => (),

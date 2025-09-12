@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize, Serialize, Debug)]
@@ -48,4 +50,16 @@ pub struct Location {
 pub struct Range {
     pub start: Position,
     pub end: Position,
+}
+
+#[derive(Deserialize, Serialize, Debug)]
+pub struct WorkspaceEdit {
+    pub changes: HashMap<String, TextEdit>,
+}
+
+#[derive(Deserialize, Serialize, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct TextEdit {
+    pub range: Range,
+    pub new_text: String,
 }

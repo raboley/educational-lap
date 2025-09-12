@@ -6,12 +6,13 @@ mkdir -p tmp
 rm -f tmp/test.md ~/.local/state/nvim/swap/*test.md.swp
 
 # Open the test markdown file to trigger LSP and make changes
-echo "Initial content" > tmp/test.md
+echo "I love using VS Code for development" > tmp/test.md
 nvim -n tmp/test.md \
-  -c "normal! GaMore content" \
+  -c "normal! gg" \
+  -c "sleep 2" \
+  -c "lua vim.lsp.buf.code_action()" \
+  -c "sleep 2" \
+  -c "normal! 1\<CR>" \
+  -c "sleep 2" \
   -c "w" \
-  -c "sleep 1" \
-  -c "normal! Ga and even more" \
-  -c "w" \
-  -c "sleep 1" \
   -c "quit!" < /dev/null

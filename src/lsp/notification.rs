@@ -19,6 +19,8 @@ pub enum NotificationType {
     TextDocumentHover,
     #[serde(rename = "textDocument/definition")]
     TextDocumentDefinition,
+    #[serde(rename = "textDocument/codeAction")]
+    TextDocumentCodeAction,
     #[serde(other)]
     Unknown,
 }
