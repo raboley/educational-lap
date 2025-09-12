@@ -53,7 +53,7 @@ pub struct CodeActionParams {
 #[serde(rename_all = "camelCase")]
 pub struct CodeActionContext {
     pub diagnostics: Vec<String>,
-    pub trigger_kind: usize,
+    pub trigger_kind: Option<usize>,
 }
 
 #[derive(Deserialize, Serialize, Debug)]

@@ -54,7 +54,7 @@ pub struct Range {
 
 #[derive(Deserialize, Serialize, Debug)]
 pub struct WorkspaceEdit {
-    pub changes: HashMap<String, TextEdit>,
+    pub changes: HashMap<String, Vec<TextEdit>>,
 }
 
 #[derive(Deserialize, Serialize, Debug)]

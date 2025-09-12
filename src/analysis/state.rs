@@ -94,8 +94,11 @@ impl State {
                     new_text: "Neovim".to_string(),
                 };
 
-                let mut replace_changes: HashMap<String, TextEdit> = HashMap::new();
-                replace_changes.entry(uri.clone()).or_insert(replace_edit);
+                let mut replace_changes: HashMap<String, Vec<TextEdit>> = HashMap::new();
+                replace_changes
+                    .entry(uri.clone())
+                    .or_insert(Vec::new())
+                    .push(replace_edit);
 
                 actions.push(CodeAction {
                     title: "Replace VS C*de with a superior editor".to_string(),
@@ -120,8 +123,11 @@ impl State {
                     new_text: "VS C*de".to_string(),
                 };
 
-                let mut censor_changes: HashMap<String, TextEdit> = HashMap::new();
-                censor_changes.entry(uri.clone()).or_insert(censor_edit);
+                let mut censor_changes: HashMap<String, Vec<TextEdit>> = HashMap::new();
+                censor_changes
+                    .entry(uri.clone())
+                    .or_insert(Vec::new())
+                    .push(censor_edit);
 
                 actions.push(CodeAction {
                     title: "Censor to VS C*de".to_string(),
