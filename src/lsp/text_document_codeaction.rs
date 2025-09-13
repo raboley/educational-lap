@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::lsp::{
     Request, Response,
     text_document::{
-        Location, Range, TextDocumentIdentifier, TextDocumentPositionParams, WorkspaceEdit,
+        Range, TextDocumentIdentifier, WorkspaceEdit,
     },
 };
 
@@ -75,15 +75,6 @@ pub struct Command {
     pub title: String,
     pub command: String,
     pub arguments: Vec<String>,
-}
-
-impl CodeActionResponse {
-    pub fn new(request_id: usize, location: Location) -> Self {
-        Self {
-            response: Response::new(request_id),
-            result: todo!(),
-        }
-    }
 }
 
 #[derive(Deserialize, Serialize, Debug)]

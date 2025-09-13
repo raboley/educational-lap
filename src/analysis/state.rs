@@ -1,10 +1,10 @@
-use std::{collections::HashMap, ops::Index};
+use std::collections::HashMap;
 use unicode_segmentation::UnicodeSegmentation;
 
 use log::debug;
 
 use crate::lsp::{
-    CodeAction, CodeActionResponse, DefinitionResponse, DefinitionResult, HoverResponse,
+    CodeAction, CodeActionResponse, DefinitionResponse, HoverResponse,
     HoverResult, Response,
     text_document::{Location, Position, Range, TextEdit, WorkspaceEdit},
 };
@@ -171,10 +171,18 @@ pub fn find_first_grapheme_position(line: &str, target: &str) -> Option<(usize, 
 
 #[cfg(test)]
 mod test {
-    use crate::state::find_first_grapheme_position;
-
+    use super::*;
+    
     #[test]
-    fn find_graphmemes_position_test() {
+    fn find_grapheme_position_vs_code_simple() {
+        let line = "I love using VS Code for development";
+        let result = find_first_grapheme_position(line, "VS Code");
+        
+        assert_eq!(result, Some((13, 20)));
+    }
+    
+    #[test]
+    fn find_graphmeme_position_special_characters() {
         let line = "I lनमस्ते VS Code for development";
         let (start, end) = find_first_grapheme_position(line, "VS Code")
             .expect("Expected some for range start but got none");
@@ -196,5 +204,68 @@ mod test {
         let actual = find_first_grapheme_position(line, "VS Code");
 
         assert_eq!(None, actual);
+    }
+
+    #[test]
+    fn find_grapheme_position_no_match() {
+        let line = "I love using Neovim for development";
+        let result = find_first_grapheme_position(line, "VS Code");
+        
+        assert_eq!(result, None);
+    }
+
+    #[test]
+    fn code_action_generation() {
+        let mut state = State::new();
+        state.open_document("file:///test.md".to_string(), "I love using VS Code for development".to_string());
+        
+        let response = state.code_action(1, "file:///test.md".to_string());
+        
+        assert_eq!(response.result.len(), 2);
+        
+        // Test first action (Replace with Neovim)
+        let first_action = &response.result[0];
+        assert_eq!(first_action.title, "Replace VS C*de with a superior editor");
+        
+        let changes = &first_action.edit.changes;
+        assert!(changes.contains_key("file:///test.md"));
+        
+        let edits = &changes["file:///test.md"];
+        assert_eq!(edits.len(), 1);
+        assert_eq!(edits[0].new_text, "Neovim");
+        assert_eq!(edits[0].range.start.character, 13);
+        assert_eq!(edits[0].range.end.character, 20);
+        
+        // Test second action (Censor)
+        let second_action = &response.result[1];
+        assert_eq!(second_action.title, "Censor to VS C*de");
+        assert_eq!(second_action.edit.changes["file:///test.md"][0].new_text, "VS C*de");
+    }
+
+    #[test] 
+    fn code_action_no_vs_code() {
+        let mut state = State::new();
+        state.open_document("file:///test.md".to_string(), "I love using Neovim for development".to_string());
+        
+        let response = state.code_action(1, "file:///test.md".to_string());
+        
+        // Should return empty array since no "VS Code" to replace
+        assert_eq!(response.result.len(), 0);
+    }
+
+    #[test]
+    fn code_action_multiple_occurrences() {
+        let mut state = State::new();
+        state.open_document("file:///test.md".to_string(), "VS Code is great, but VS Code has issues".to_string());
+        
+        let response = state.code_action(1, "file:///test.md".to_string());
+        
+        // Should find 2 actions for the first occurrence only
+        assert_eq!(response.result.len(), 2);
+        
+        // Should target the first occurrence (character 0-7)
+        let first_action = &response.result[0];
+        assert_eq!(first_action.edit.changes["file:///test.md"][0].range.start.character, 0);
+        assert_eq!(first_action.edit.changes["file:///test.md"][0].range.end.character, 7);
     }
 }
