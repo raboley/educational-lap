@@ -1,5 +1,8 @@
+use std::collections::HashMap;
+
 use super::{Request, Response};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use serde_repr::{Deserialize_repr, Serialize_repr};
 
 #[derive(Deserialize, Serialize, Debug)]
@@ -42,6 +45,7 @@ pub struct ServerCapabilities {
     hover_provider: bool,
     definition_provider: bool,
     code_action_provider: bool,
+    completion_provider: HashMap<String, Value>,
 }
 
 #[derive(Serialize_repr, Deserialize_repr, Debug)]
@@ -68,6 +72,7 @@ impl InitializeResponse {
                     hover_provider: true,
                     definition_provider: true,
                     code_action_provider: true,
+                    completion_provider: HashMap::new(),
                 },
                 server_info: ServerInfo {
                     name: "educationallsp".to_string(),

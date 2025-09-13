@@ -21,6 +21,8 @@ pub enum NotificationType {
     TextDocumentDefinition,
     #[serde(rename = "textDocument/codeAction")]
     TextDocumentCodeAction,
+    #[serde(rename = "textDocument/completion")]
+    TextDocumentCompletion,
     #[serde(other)]
     Unknown,
 }
