@@ -5,7 +5,7 @@ use log::debug;
 
 use crate::lsp::{
     CodeAction, CodeActionResponse, CompletionItem, CompletionResponse, DefinitionResponse,
-    HoverResponse, HoverResult, Response,
+    Diagnostics, HoverResponse, HoverResult, Response,
     text_document::{Location, Position, Range, TextEdit, WorkspaceEdit},
 };
 
@@ -21,17 +21,21 @@ impl State {
         };
     }
 
-    pub fn open_document(&mut self, uri: String, text: String) {
+    pub fn open_document(&mut self, uri: String, text: String) -> Vec<Diagnostics> {
         debug!("Inserting file: {} with contents: \n{}", uri, text);
-        self.documents.entry(uri).or_insert(text);
+        self.documents.entry(uri).or_insert(text.clone());
+
+        get_diagnostics_for_file(text)
     }
 
-    pub fn update_document(&mut self, uri: String, text: String) {
+    pub fn update_document(&mut self, uri: String, text: String) -> Vec<Diagnostics> {
         debug!("Updating content for file: {} to: \n{}", uri, text);
         self.documents
             .entry(uri)
             .and_modify(|doc| *doc = text.clone())
-            .or_insert(text);
+            .or_insert(text.clone());
+
+        get_diagnostics_for_file(text)
     }
 
     pub fn hover(&self, id: usize, uri: String, position: Position) -> HoverResponse {
@@ -149,7 +153,7 @@ impl State {
         let mut items: Vec<CompletionItem> = Vec::new();
 
         // ask your status analysis tools to figure out completion.
-        &items.push(CompletionItem {
+        items.push(CompletionItem {
             label: "Neovim (BTW)".to_string(),
             detail: "Very cool editor".to_string(),
             documentation: "Don't forget to like and subscribe to streamers using it".to_string(),
@@ -160,6 +164,51 @@ impl State {
             result: items,
         }
     }
+}
+
+pub fn get_diagnostics_for_file(text: String) -> Vec<Diagnostics> {
+    let mut diagnostics: Vec<Diagnostics> = Vec::new();
+
+    for (i, line) in text.lines().enumerate() {
+        match find_first_grapheme_position(line, "VS Code") {
+            Some((start, end)) => diagnostics.push(Diagnostics {
+                range: Range {
+                    start: Position {
+                        line: i,
+                        character: start,
+                    },
+                    end: Position {
+                        line: i,
+                        character: end,
+                    },
+                },
+                severity: 1,
+                source: "Common Sense".to_string(),
+                message: "Please make sure we use good language in this video".to_owned(),
+            }),
+            None => (),
+        }
+        match find_first_grapheme_position(line, "Neovim") {
+            Some((start, end)) => diagnostics.push(Diagnostics {
+                range: Range {
+                    start: Position {
+                        line: i,
+                        character: start,
+                    },
+                    end: Position {
+                        line: i,
+                        character: end,
+                    },
+                },
+                severity: 4,
+                source: "Common Sense".to_string(),
+                message: "Great Choice :)".to_owned(),
+            }),
+            None => (),
+        }
+    }
+
+    diagnostics
 }
 
 /// Returns an Option of (start, end) for the index of the grapheme clusters (e.g. characters not bytes)

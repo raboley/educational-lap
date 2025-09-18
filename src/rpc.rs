@@ -7,7 +7,8 @@ use crate::{
     State,
     lsp::{
         CodeActionRequest, CompletionRequest, DefinitionRequest, HoverRequest, InitializeRequest,
-        InitializeResponse, NotificationType, TextDocumentDidChangeNotification,
+        InitializeResponse, Notification, NotificationType, PublishDiagnosticsNotification,
+        PublishDiagnosticsParams, TextDocumentDidChangeNotification,
         TextDocumentDidOpenNotification,
     },
 };
@@ -68,7 +69,18 @@ pub fn handle_message<W: Write>(writer: &mut W, state: &mut State, method: Strin
             let text_document = req.params.text_document;
             info!("Opened: {}", text_document.uri,);
 
-            state.open_document(text_document.uri, text_document.text);
+            let diagnostics = state.open_document(text_document.uri.clone(), text_document.text);
+            let msg = PublishDiagnosticsNotification {
+                notification: Notification {
+                    rpc: "2.0".to_string(),
+                    method: "textDocument/publishDiagnostics".to_string(),
+                },
+                params: PublishDiagnosticsParams {
+                    uri: text_document.uri,
+                    diagnostics,
+                },
+            };
+            write_response(writer, msg, &0);
         }
         NotificationType::TextDocumentDidChange => {
             let req = match serde_json::from_slice::<TextDocumentDidChangeNotification>(msg) {
@@ -86,7 +98,7 @@ pub fn handle_message<W: Write>(writer: &mut W, state: &mut State, method: Strin
                     "Changed: {}",
                     text_document.text_document.text_document_identifier.uri,
                 );
-                state.update_document(
+                let diagnostics = state.update_document(
                     text_document
                         .text_document
                         .text_document_identifier
@@ -94,6 +106,21 @@ pub fn handle_message<W: Write>(writer: &mut W, state: &mut State, method: Strin
                         .clone(),
                     change.text.clone(),
                 );
+                let msg = PublishDiagnosticsNotification {
+                    notification: Notification {
+                        rpc: "2.0".to_string(),
+                        method: "textDocument/publishDiagnostics".to_string(),
+                    },
+                    params: PublishDiagnosticsParams {
+                        uri: text_document
+                            .text_document
+                            .text_document_identifier
+                            .uri
+                            .clone(),
+                        diagnostics,
+                    },
+                };
+                write_response(writer, msg, &0);
             }
         }
         NotificationType::TextDocumentHover => {
